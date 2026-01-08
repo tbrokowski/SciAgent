@@ -12,14 +12,20 @@ SciAgent is a production-ready system that combines cutting-edge AI techniques f
 ### Multi-Agent Architecture
 - **Science Agent (Gemini)**: Literature search, hypothesis generation, experimental design, result analysis
 - **Coding Agent (Claude)**: Code generation with Reflexion-based self-improvement and debugging
-- **Data Agent**: Automated dataset downloading and preprocessing
+- **Data Agent**: Automated dataset downloading and preprocessing with HuggingFace integration
 - **Overseer Agent (GPT-4)**: Multi-perspective validation and quality assurance
+- **RAG Agent**: Retrieval-augmented generation with document and graph-based search
 
 ### Advanced AI Techniques
 - **Extended Thinking**: Deep reasoning for complex scientific questions
 - **Reflexion**: Self-critique and iterative code improvement
+- **RAG & Graph RAG**: Production-ready retrieval with FAISS/ChromaDB and knowledge graphs
+- **MCTS Planning**: Monte Carlo Tree Search for optimal experiment sequences
+- **Bayesian Design**: Expected Information Gain for experiment selection
+- **Thompson Sampling**: Efficient hypothesis space exploration
+- **Knowledge Graph**: NetworkX-based scientific knowledge management
+- **MCP Integration**: Model Context Protocol for literature search and tools
 - **Constitutional AI**: Validation against scientific principles
-- **Multi-Agent Debate**: Consensus-building through agent discussions
 
 ### Human-in-the-Loop
 - **Interactive Mode**: Approve each step of the experiment
@@ -392,6 +398,372 @@ Contributions are welcome! Please:
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
+## 🚀 Advanced Features
+
+### RAG (Retrieval-Augmented Generation)
+
+Production-ready RAG with multiple backends and strategies:
+
+#### Traditional RAG
+
+```python
+from sciagent.rag import RAGPipeline
+
+# Initialize with FAISS (fast) or ChromaDB (persistent)
+rag = RAGPipeline(
+    embedding_model="sentence-transformers/all-MiniLM-L6-v2",
+    vector_store_type="faiss",  # or "chroma"
+    chunk_size=512,
+    chunk_overlap=50,
+)
+
+# Add documents
+documents = [
+    "Dropout prevents overfitting in neural networks...",
+    "Batch normalization improves training stability...",
+]
+rag.add_documents(documents)
+
+# Query with automatic re-ranking
+results, context = rag.query("How to prevent overfitting?", top_k=5)
+
+# Use context with LLM
+prompt = f"Question: How to prevent overfitting?\n\nContext:\n{context}\n\nAnswer:"
+```
+
+#### Graph RAG
+
+Combine knowledge graphs with RAG for relationship-aware retrieval:
+
+```python
+from sciagent.rag import GraphRAG
+from sciagent.project.knowledge_graph import ScientificKnowledgeGraph
+
+# Initialize with knowledge graph
+kg = ScientificKnowledgeGraph()
+graph_rag = GraphRAG(knowledge_graph=kg, max_hops=3)
+
+# Query with multi-hop reasoning
+results, context = graph_rag.query(
+    "What papers discuss transformer attention mechanisms?",
+    top_k=5,
+    use_multi_hop=True  # Traverse graph for complex queries
+)
+
+# Results include relationship context
+for result in results:
+    print(f"{result.node.node_type}: {result.node.content}")
+    print(f"Related nodes: {len(result.related_nodes)}")
+    print(f"Paths from query: {len(result.paths)}")
+```
+
+#### Hybrid RAG
+
+Combine traditional and graph RAG for best results:
+
+```python
+from sciagent.rag import HybridRAG
+
+hybrid = HybridRAG(
+    rag_pipeline=rag,
+    graph_rag=graph_rag,
+    combination_strategy="weighted"
+)
+
+# Weighted combination of both approaches
+results, context = hybrid.query(
+    query="Your question",
+    top_k=5,
+    rag_weight=0.6  # 60% traditional RAG, 40% graph RAG
+)
+```
+
+#### RAG Agent
+
+Easy integration with SciAgent workflows:
+
+```python
+from sciagent.agents import RAGAgent
+
+rag_agent = RAGAgent(config)
+
+# Add documents
+await rag_agent.add_documents([
+    "Document 1...",
+    "Document 2...",
+])
+
+# Query with different modes
+result = await rag_agent.query(
+    query="Your question",
+    mode="hybrid",  # "rag", "graph", or "hybrid"
+    top_k=5
+)
+
+print(result["context"])
+```
+
+**Features**:
+- **Vector Stores**: FAISS (fast), ChromaDB (persistent), or in-memory
+- **Embedding Models**: Sentence Transformers, OpenAI, or custom
+- **Chunking**: Configurable size and overlap
+- **Re-ranking**: Improved result quality
+- **Hybrid Search**: Semantic + keyword + graph structure
+- **Multi-hop**: Graph traversal for complex queries
+- **Production Ready**: Persistent, scalable, monitored
+
+See [docs/RAG_GUIDE.md](docs/RAG_GUIDE.md) for complete guide.
+
+### Knowledge Graph
+
+Store and query scientific knowledge:
+
+```python
+from sciagent.project.knowledge_graph import ScientificKnowledgeGraph
+
+kg = ScientificKnowledgeGraph()
+
+# Query related papers
+papers = kg.query_related_papers("dropout regularization", limit=10)
+
+# Get statistics
+stats = kg.get_statistics()
+
+# Visualize
+kg.visualize("knowledge_graph.png")
+
+# Export/Import
+kg.export_to_json("kg_export.json")
+```
+
+### MCTS Experiment Planning
+
+Plan optimal sequences of experiments:
+
+```python
+from sciagent.advanced import MCTSPlanner
+
+planner = MCTSPlanner(n_simulations=100, max_depth=5)
+
+sequence = await planner.plan(
+    hypothesis=hypothesis,
+    initial_design=design,
+    budget=5000
+)
+
+print(f"Planned {len(sequence.steps)} experiments")
+print(f"Expected value: {sequence.total_value:.2f}")
+```
+
+### Bayesian Experimental Design
+
+Select experiments that maximize information gain:
+
+```python
+from sciagent.advanced import BayesianExperimentSelector, ExperimentCandidate
+
+selector = BayesianExperimentSelector()
+
+candidates = [
+    ExperimentCandidate(
+        description="Increase sample size",
+        parameters={"n": 2000},
+        uncertainty=0.8,
+        expected_cost=500.0
+    ),
+    # ... more candidates
+]
+
+selected = await selector.select_experiments(
+    candidates=candidates,
+    prior_results=[],
+    max_select=3
+)
+```
+
+### Thompson Sampling
+
+Efficiently explore hypothesis space:
+
+```python
+from sciagent.advanced import ThompsonSamplingExplorer
+
+explorer = ThompsonSamplingExplorer()
+
+hypotheses = await explorer.explore(
+    query="attention mechanisms",
+    papers=papers,
+    n_iterations=20
+)
+
+# Get best hypotheses
+best = explorer.get_best_hypotheses(n=5)
+```
+
+### MCP Integration
+
+Access external tools and knowledge:
+
+```python
+from sciagent.mcp import create_default_mcp_client
+
+mcp_client = create_default_mcp_client()
+await mcp_client.initialize()
+
+# Search arXiv
+papers = await mcp_client.call_tool(
+    server="arxiv",
+    tool="search_papers",
+    arguments={"query": "transformer attention", "limit": 10}
+)
+```
+
+## 🤗 HuggingFace Integration
+
+SciAgent provides seamless integration with HuggingFace's ecosystem:
+
+### Models
+
+Access 100,000+ pre-trained models from HuggingFace Hub:
+
+```python
+from sciagent.integrations.huggingface import HuggingFaceModelManager
+
+manager = HuggingFaceModelManager()
+
+# Search for models
+models = manager.search_models("sentiment", task="text-classification", limit=5)
+
+# Create pipeline for inference
+pipe = manager.create_pipeline(
+    task="text-classification",
+    model_id="distilbert-base-uncased-finetuned-sst-2-english"
+)
+
+result = pipe("I love this product!")
+# [{'label': 'POSITIVE', 'score': 0.9998}]
+
+# Load model manually for fine-tuning
+from sciagent.integrations.huggingface.models import ModelLoadConfig
+
+config = ModelLoadConfig(
+    model_id="bert-base-uncased",
+    task="text-classification",
+    quantization="8bit",  # Optional: reduce memory
+)
+
+model_dict = manager.load_model(config)
+```
+
+### Datasets
+
+Access 50,000+ datasets from HuggingFace Datasets:
+
+```python
+from sciagent.integrations.huggingface import HuggingFaceDatasetManager
+from sciagent.integrations.huggingface.datasets import DatasetLoadConfig
+
+manager = HuggingFaceDatasetManager()
+
+# Search for datasets
+datasets = manager.search_datasets("sentiment", task="text-classification", limit=5)
+
+# Load dataset
+config = DatasetLoadConfig(dataset_id="imdb", split="train")
+dataset = manager.load_dataset(config)
+
+print(f"Loaded {len(dataset)} samples")
+# Loaded 25000 samples
+
+# Tokenize dataset
+from transformers import AutoTokenizer
+
+tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+tokenized = manager.tokenize_dataset(
+    dataset=dataset,
+    tokenizer=tokenizer,
+    text_column="text",
+    max_length=512
+)
+
+# Create DataLoader
+from sciagent.integrations.huggingface.datasets import DataLoaderConfig
+
+dataloader = manager.create_dataloader(
+    dataset=tokenized,
+    config=DataLoaderConfig(batch_size=32, shuffle=True)
+)
+```
+
+### Integration with SciAgent
+
+Use HuggingFace datasets directly in experiments:
+
+```python
+from sciagent import SciAgent
+
+agent = SciAgent()
+
+# Use "hf:" prefix for HuggingFace datasets
+result = await agent.run("""
+Test if fine-tuning BERT improves sentiment classification:
+- Use HuggingFace IMDB dataset (hf:imdb)
+- Fine-tune bert-base-uncased
+- Compare with baseline
+- Measure accuracy and F1 score
+""", interactive=False)
+```
+
+**Automatic Model Suggestions:**
+
+SciAgent automatically suggests appropriate HuggingFace models based on your task:
+
+- **Text Classification**: distilbert, bert-base-uncased, roberta
+- **Question Answering**: distilbert-squad, bert-large-squad
+- **Summarization**: bart-large-cnn, t5-base
+- **Translation**: t5-base, opus-mt models
+- **Image Classification**: vit-base, resnet-50
+- **Vision-Language**: clip-vit-base
+
+**Features:**
+- Search and discover models and datasets
+- Pipeline API for easy inference
+- Manual loading for fine-tuning
+- Tokenization and preprocessing utilities
+- PyTorch DataLoader creation
+- Memory optimization with quantization
+- Streaming support for large datasets
+- Code template generation
+
+See [docs/HUGGINGFACE_GUIDE.md](docs/HUGGINGFACE_GUIDE.md) for complete guide and examples.
+
+## 💻 Cursor Integration
+
+SciAgent works seamlessly with Cursor IDE and Claude Code:
+
+### Setup
+
+1. Open project in Cursor
+2. MCP servers are auto-configured via `.cursor/mcp_settings.json`
+3. Use `.cursorrules` for Claude Code context
+
+### Usage
+
+Ask Claude Code in Cursor:
+
+```
+"Create an experiment that uses Thompson sampling to explore
+hypotheses about batch normalization, then uses MCTS to plan
+the optimal sequence of experiments"
+```
+
+Claude Code will:
+- Understand SciAgent architecture
+- Generate code using appropriate components
+- Follow project patterns
+
+See [docs/CURSOR_SETUP.md](docs/CURSOR_SETUP.md) for detailed guide.
+
 ## 🙏 Acknowledgments
 
 SciAgent builds on cutting-edge research:
@@ -399,8 +771,10 @@ SciAgent builds on cutting-edge research:
 - **Reflexion**: Self-Improvement through Verbal Reinforcement Learning
 - **Constitutional AI**: Training Language Models to Follow Principles
 - **Extended Thinking**: Gemini's Deep Reasoning Capabilities
-- **FunSearch**: Evolutionary Code Optimization
 - **MCTS**: Monte Carlo Tree Search for Planning
+- **Bayesian Optimization**: Expected Information Gain for Experimental Design
+- **Thompson Sampling**: Bayesian Bandit Algorithms
+- **Model Context Protocol**: Anthropic's MCP for tool integration
 
 ## 📬 Contact
 
@@ -409,14 +783,19 @@ SciAgent builds on cutting-edge research:
 
 ## 🗺️ Roadmap
 
+- [x] ✅ MCTS planning
+- [x] ✅ Bayesian experimental design
+- [x] ✅ Thompson sampling
+- [x] ✅ Knowledge graph
+- [x] ✅ MCP integration
+- [x] ✅ Cursor integration
 - [ ] Web interface
 - [ ] More dataset handlers
-- [ ] FunSearch evolution
-- [ ] MCTS planning
-- [ ] Bayesian experimental design
+- [ ] FunSearch evolution (in progress)
 - [ ] Multi-modal support
 - [ ] Cloud deployment
 - [ ] Collaboration features
+- [ ] RAG integration for documents
 
 ## ⭐ Star History
 
