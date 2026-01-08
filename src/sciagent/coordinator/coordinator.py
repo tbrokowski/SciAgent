@@ -352,6 +352,24 @@ class AdvancedCoordinator:
                     experiment_id, fixed_code, self.user_callback
                 )
 
+            elif decision == "Show me the error details":
+                # Log detailed error information and mark as paused
+                error_details = {
+                    "error": str(error),
+                    "traceback": traceback.format_exc(),
+                    "experiment_id": experiment_id,
+                }
+                logger.error(f"[{experiment_id}] Detailed error: {error_details}")
+                # Keep state paused - user can resume manually
+                return None
+
+            elif decision == "Abort execution":
+                # Mark experiment as failed and abort
+                state.status = ProcessState.FAILED
+                state.error = str(error)
+                logger.info(f"[{experiment_id}] Execution aborted by user")
+                return None
+
     async def _report_progress(self, experiment_id: str, progress: Dict[str, Any]):
         """Report progress to user"""
         logger.info(f"[{experiment_id}] Progress: {progress}")
@@ -374,10 +392,13 @@ class AdvancedCoordinator:
             True if approved, False otherwise
         """
 
+        # Add message to context so callbacks can display it
+        context_with_message = {**context, "message": message}
+
         request = HumanApprovalRequest(
             request_id=self._generate_request_id(),
             request_type="approval",
-            context=context,
+            context=context_with_message,
             options=["Yes", "No"],
             timeout=timeout,
         )

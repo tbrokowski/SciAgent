@@ -30,6 +30,21 @@ class MonitoredExecutor:
     - Resource monitoring
     - Progress callbacks
     - Error handling
+
+    SECURITY WARNING:
+    This executor runs Python code using exec() in the main interpreter with
+    minimal sandboxing (only timeout). Code is executed with full system access
+    and can perform destructive file operations, network calls, or heavy resource use.
+
+    IMPORTANT: Only use this executor for TRUSTED code. Do NOT execute user-supplied
+    or untrusted code without proper isolation (e.g., containers, VMs, or a secure
+    sandbox environment).
+
+    For production use with untrusted code, consider:
+    - Running code in isolated containers (Docker, podman)
+    - Using process isolation with restricted permissions
+    - Implementing resource limits (CPU, memory, disk I/O)
+    - Running in a sandbox environment with restricted network/filesystem access
     """
 
     def __init__(
@@ -176,7 +191,8 @@ class MonitoredExecutor:
             with open(code_file) as f:
                 code_text = f.read()
 
-            # Use exec to run code
+            # SECURITY WARNING: Using exec() with full system access
+            # Only run TRUSTED code. See class docstring for security considerations.
             exec(code_text, execution_globals, execution_locals)
 
             # Restore stdout/stderr

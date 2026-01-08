@@ -6,6 +6,7 @@ Handles code generation, debugging, and optimization with self-critique loops.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Callable, Dict
 
 try:
@@ -132,7 +133,9 @@ Reflection on root cause:
 Fix the code, addressing the root cause. Provide only the corrected code."""
 
         try:
-            response = self.client.messages.create(
+            # NOTE: Anthropic client is synchronous; offload to worker thread to avoid blocking event loop
+            response = await asyncio.to_thread(
+                self.client.messages.create,
                 model=self.model,
                 max_tokens=8000,
                 messages=[{"role": "user", "content": prompt}],
@@ -170,9 +173,16 @@ Fix the code, addressing the root cause. Provide only the corrected code."""
             Best code artifact found
         """
 
+        # Handle edge case where max_iterations <= 0
+        if max_iterations <= 0:
+            self.logger.warning("max_iterations <= 0, generating code without reflection")
+            code = await self._generate_code(prompt)
+            return CodeArtifact(code=code, quality_score=0.7, iterations=1)
+
         conversation = []
         best_artifact = None
         best_score = 0
+        code = None  # Initialize to avoid UnboundLocalError
 
         for iteration in range(max_iterations):
             self.logger.info(f"Reflexion iteration {iteration + 1}/{max_iterations}")
@@ -218,7 +228,9 @@ Fix the code, addressing the root cause. Provide only the corrected code."""
         messages.append({"role": "user", "content": prompt})
 
         try:
-            response = self.client.messages.create(
+            # NOTE: Anthropic client is synchronous; offload to worker thread to avoid blocking event loop
+            response = await asyncio.to_thread(
+                self.client.messages.create,
                 model=self.model,
                 max_tokens=8000,
                 temperature=self.config.coding_agent.temperature,
@@ -277,7 +289,9 @@ IMPROVEMENTS:
 ..."""
 
         try:
-            response = self.client.messages.create(
+            # NOTE: Anthropic client is synchronous; offload to worker thread to avoid blocking event loop
+            response = await asyncio.to_thread(
+                self.client.messages.create,
                 model=self.model,
                 max_tokens=2000,
                 messages=[{"role": "user", "content": critique_prompt}],
@@ -341,7 +355,9 @@ Think deeply about:
 Provide a detailed analysis of the root cause."""
 
         try:
-            response = self.client.messages.create(
+            # NOTE: Anthropic client is synchronous; offload to worker thread to avoid blocking event loop
+            response = await asyncio.to_thread(
+                self.client.messages.create,
                 model=self.model,
                 max_tokens=2000,
                 messages=[{"role": "user", "content": reflection_prompt}],
