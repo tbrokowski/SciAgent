@@ -199,10 +199,23 @@ def create_cli_callback(console: Console):
                 console.print(f"  [{i+1}] {option}")
 
             if request.context.get("allow_multiple"):
-                choice = Prompt.ask(
-                    "Select options (comma-separated)", choices=[str(i + 1) for i in range(len(request.options))]
-                )
-                response = [opt.strip() for opt in choice.split(",")]
+                # Allow comma-separated input without strict validation
+                choice = Prompt.ask("Select options (comma-separated, e.g., 1,2,3)")
+
+                # Parse and validate each choice
+                selected = []
+                for opt in choice.split(","):
+                    opt = opt.strip()
+                    try:
+                        idx = int(opt)
+                        if 1 <= idx <= len(request.options):
+                            selected.append(opt)
+                        else:
+                            console.print(f"[yellow]Warning: Option {opt} is out of range, skipping[/yellow]")
+                    except ValueError:
+                        console.print(f"[yellow]Warning: Invalid option '{opt}', skipping[/yellow]")
+
+                response = selected if selected else ["1"]  # Default to first option if no valid selections
             else:
                 choice = Prompt.ask(
                     "Select option", choices=[str(i + 1) for i in range(len(request.options))]
